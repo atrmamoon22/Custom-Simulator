@@ -1,20 +1,23 @@
 #ifndef HYDRODYNAMICS_HPP
 #define HYDRODYNAMICS_HPP
 
-#include <glm/vec3.hpp>
+#include <Eigen/Dense>
+#include <Eigen/Geometry>
+#include "Maths.hpp"
 #include <iostream>
-#include <glm/geometric.hpp>
 #include <cmath>
 #include "VehicleInfo.hpp"
 
+using namespace Math;
+
 class Hydrodynamics {
     public:
-        static glm::vec3 calculateLinearDrag(glm::vec3 vel);
+        static vec3 calculateLinearDrag(vec3 vel);
 
-        static glm::vec3 calculateQuadraticDrag(glm::vec3 vel);
+        static vec3 calculateQuadraticDrag(vec3 vel);
 
-        static glm::vec3 calculateCorriolisA(glm::vec3 vel, glm::vec3 ang_vel, bool torque);
+        static vec3 calculateCorriolisA(vec3 vel, vec3 ang_vel, bool torque);
 
-        static glm::vec3 calculateCorriolisRB(glm::vec3 vel, glm::vec3 ang_vel, bool torque);
+        static vec3 calculateCorriolisRB(vec3 vel, vec3 ang_vel, bool torque);
 };
 #endif

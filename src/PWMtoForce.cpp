@@ -1,6 +1,5 @@
 #include "PWMtoForce.hpp"
 
-using namespace Math;
 using namespace VehicleInfo;
 
 void PWMtoForce::populateThrusterForces(float pwm[]) {
@@ -11,7 +10,7 @@ void PWMtoForce::populateThrusterForces(float pwm[]) {
     // std::cout<<'\n';
 }
 
-float PWMtoForce::pwmToForce(float pwm) {
+double PWMtoForce::pwmToForce(float pwm) {
     double force = 0.0;
     if (pwm <= 1470) {
         force = -(1.76039251e-08)*(std::pow(pwm, 3)) + (5.61838863e-05)*(std::pow(pwm, 2)) - (4.68876355e-02)*(pwm) + 3.43221934e+00;  // in kgf
@@ -26,7 +25,7 @@ float PWMtoForce::pwmToForce(float pwm) {
     return force * 9.80665;     // in Newtons
 }
 
-glm::vec3 PWMtoForce::calculateNetForce() {             // in NED Frame
+vec3 PWMtoForce::calculateNetForce() {             // in NED Frame
     double x = 0.0, y = 0.0, z = 0.0;
     for (int i = 0; i < 4; i++) {                       // Horizontal plane thrusters
         x += HOR_THRUSTERS_QUADRANT[i][0] * thrusterForces[i] * INV_SQRT2;
@@ -35,10 +34,10 @@ glm::vec3 PWMtoForce::calculateNetForce() {             // in NED Frame
     for (int i = 4; i < 8; i++) {                       // Vertical thrusters
         z -= thrusterForces[i];
     }
-    return glm::vec3(x, y, z);
+    return vec3(x, y, z);
 }
 
-glm::vec3 PWMtoForce::calculateNetTorque() {            // in NED Frame
+vec3 PWMtoForce::calculateNetTorque() {            // in NED Frame
     double x = 0.0, y = 0.0, z = 0.0;
     for (int i = 0; i < 4; i++) {                       // Horizontal plane thrusters
         z += (HOR_THRUSTERS_QUADRANT[i][0] * HOR_THRUSTERS_QUADRANT[i][1]) * thrusterForces[i] * HOR_THRUSTERS_DIST_FROM_Z_AXIS;
@@ -48,5 +47,5 @@ glm::vec3 PWMtoForce::calculateNetTorque() {            // in NED Frame
         y += thrusterForces[i] * VER_THRUSTERS_POS[i-4][0];
     }
 
-    return glm::vec3(x, y, z);
+    return vec3(x, y, z);
 }

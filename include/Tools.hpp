@@ -3,7 +3,9 @@
 
 #include "State.hpp"
 #include <iostream>
-#include "MathConstants.hpp"
+#include "Maths.hpp"
+
+using namespace Math;
 
 class Tools {
     public:
