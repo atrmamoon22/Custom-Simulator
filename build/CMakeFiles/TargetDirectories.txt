@@ -1,3 +1,0 @@
-/home/mamoon/Custom-Simulator/build/CMakeFiles/Simulator.dir
-/home/mamoon/Custom-Simulator/build/CMakeFiles/edit_cache.dir
-/home/mamoon/Custom-Simulator/build/CMakeFiles/rebuild_cache.dir
