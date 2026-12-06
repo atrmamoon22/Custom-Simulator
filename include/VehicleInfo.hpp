@@ -1,29 +1,48 @@
 #ifndef VEHICLE_INFO_HPP
 #define VEHICLE_INFO_HPP
 
+#include <Eigen/Dense>
+#include <Eigen/SVD>
+#include <Eigen/Geometry>
+
+using namespace Math;
+
 namespace VehicleInfo {
 
-    inline constexpr int HOR_THRUSTERS_QUADRANT[4][2] = {
-        {1, 1},
-        {1, -1},
-        {-1, 1},
-        {-1, -1}
-    }; // Quadrant of direction of positive force
+    // Thrusters
+
+    inline constexpr double MAX_FOR_THRUST = 3.5f;      // in kgf
+    inline constexpr double MAX_REV_THRUST = 2.5f;      // in kgf
+
+    inline constexpr float THRUSTERS_POS[8][3] = {
+        {0.2319f, -0.2319f, 0.0f},
+        {0.2319f, 0.2319f, 0.0f},
+        {-0.2319f, -0.2319f, 0.0f},
+        {-0.2319f, 0.2319f, 0.0f},
+        {0.1200f, -0.1580f, 0.0f},
+        {0.1200f, 0.1580f, 0.0f},
+        {-0.1200f, -0.1580f, 0.0f},
+        {-0.1200f, 0.1580f, 0.0f}
+    };
+    inline constexpr int THRUSTERS_DIRECTION[8][3] = {
+        {1, 1, 0},
+        {1, -1, 0},
+        {-1, 1, 0},
+        {-1, -1, 0},
+        {0, 0, 1},
+        {0, 0, 1},
+        {0, 0, 1}
+    }; // Direction of positive force
+
+    // Inertia
 
     inline constexpr float VEHICLE_MASS = 17.3f;
     inline constexpr float VEHICLE_Ixx = 0.8043058f;
     inline constexpr float VEHICLE_Iyy = 1.0919833f;
     inline constexpr float VEHICLE_Izz = 1.6520058f;
 
-    inline constexpr float VOLUME_DISPLACED_WATER = 0.0173f;
-    inline constexpr float HOR_THRUSTERS_DIST_FROM_Z_AXIS = 0.328f;
-
-    inline constexpr float VER_THRUSTERS_POS[4][2] = {
-        {0.1200f, -0.1580f},
-        {0.1200f, 0.1580f},
-        {-0.1200f, -0.1580f},
-        {-0.1200f, 0.1580f}
-    };
+    // Volume displaced
+    inline constexpr float VOLUME_DISPLACED_WATER = 0.02f;
 
     // Hydrodynamic constants
 
@@ -52,6 +71,45 @@ namespace VehicleInfo {
 
     inline constexpr float nRabsR = -9.00f;
     inline constexpr float nR = -0.45f;
+
+    // Thruster Allocation
+
+    inline const mat68 T = [] {
+        mat68 mat = mat68::Zero();
+        float moment[8][3];
+        for (int i = 0; i < 8; i++) {                                                                                           // manual cross-product
+            moment[i][0] = THRUSTERS_POS[i][1] * THRUSTERS_DIRECTION[i][2] - THRUSTERS_POS[i][2] * THRUSTERS_DIRECTION[i][1];
+            moment[i][1] = THRUSTERS_POS[i][2] * THRUSTERS_DIRECTION[i][0] - THRUSTERS_POS[i][0] * THRUSTERS_DIRECTION[i][2];
+            moment[i][2] = THRUSTERS_POS[i][0] * THRUSTERS_DIRECTION[i][1] - THRUSTERS_POS[i][1] * THRUSTERS_DIRECTION[i][0];
+        }
+
+        for (int i = 0; i < 8; i++) {                                                                                           // each col = [di rixdi]_transpose
+            mat.col(i) << THRUSTERS_DIRECTION[i][0], THRUSTERS_DIRECTION[i][1], THRUSTERS_DIRECTION[i][2],
+                        moment[i][0], moment[i][1], moment[i][2];
+        }
+
+        return mat;
+    }();
+
+    inline const mat86 T_plus = [] {                                        // SVD Pseudoinverse
+        Eigen::JacobiSVD<mat68> svd(
+            T, Eigen::ComputeFullU | Eigen::ComputeFullV
+        );                                                                  // T = U*sigma*V_transpose
+
+        const auto& S = svd.singularValues();                               // S = sigma
+
+        mat86 S_plus = mat86::Zero();                                       // S+ = 0
+
+        const double epsilon = 1e-6 * S(0);                                 // threshold for inversion
+
+        for (int i = 0; i < 6; ++i)
+        {
+            if (S(i) > epsilon)
+                S_plus(i, i) = 1.0 / S(i);                                  // S+ = 1/S if > epsilon
+        }
+
+        return (svd.matrixV() * S_plus * svd.matrixU().transpose()).eval(); // T+ = V*S+*U_transpose
+    }();
 
 }
 

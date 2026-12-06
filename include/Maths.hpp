@@ -8,9 +8,13 @@ namespace Math {
 
     using vec3 = Eigen::Vector3d;
     using vec6 = Eigen::Matrix<double, 6, 1>;
+    using vec8 = Eigen::Matrix<double, 8, 1>;
+
 
     using mat3 = Eigen::Matrix3d;
     using mat6 = Eigen::Matrix<double, 6, 6>;
+    using mat68 = Eigen::Matrix<double, 6, 8>;
+    using mat86 = Eigen::Matrix<double, 8, 6>;
 
     using quat = Eigen::Quaterniond;
     using quatf = Eigen::Quaternionf;
@@ -22,6 +26,7 @@ namespace Math {
     inline constexpr float INV_SQRT2 = 0.70710678118f;
 
     inline constexpr float WATER_DENSITY = 1000;        // in (kg per meters cube)
+    inline constexpr float AIR_DENSITY = 1.225f;
     inline constexpr float TIMESTEP = 0.01;
 };
 #endif

@@ -5,6 +5,7 @@
 #include "PWMtoForce.hpp"
 #include "Tools.hpp"
 #include "State.hpp"
+#include <cmath>
 #include <chrono>
 
 using namespace VehicleInfo;
@@ -13,16 +14,39 @@ using Clock = std::chrono::steady_clock;
 
 void f(State* s, float* pwm);				// replaces the value in s with its derivative
 void csv(std::ofstream& file, vec3 pos, vec3 vel, int step);        // store position and velocity in a csv file
+float to_pwm(double thrust);
 
 int main() {
 
 	int i = 0;
-	State s{vec3(0, 0, 0),        // position
+	State s{vec3(0, 0, 5),        // position
 		 vec3(0, 0, 0),		   // velocity
 		  quat(1, 0, 0, 0),	   // orientation
 		   vec3(0, 0, 0)};	       // angular velocity
-	float pwm[8] = {1600, 1600, 1400, 1400, 1500, 1500, 1500, 1500};
 
+	vec6 desired_wrench = vec6(0, 0, 0, 0, 0, 5);
+
+	mat6 shouldbeidentity = T * T_plus;
+	std::cout << T << std::endl;
+	std::cout << T_plus << std::endl;
+	std::cout << shouldbeidentity <<std::endl;
+
+	vec8 thrusts = T_plus * desired_wrench;
+	double max_thrust = thrusts.cwiseAbs().maxCoeff();
+	if (max_thrust > 1.0)
+		thrusts /= max_thrust;
+	float pwm[8];
+
+	for(int i=0; i<8; i++){
+		pwm[i] = to_pwm(thrusts[i]);
+	}
+
+	for (int i = 0; i < 8; i++) {
+		std::cout << thrusts(i) << std::endl;
+	}
+	for (int i = 0; i < 8; i++) {
+		std::cout << pwm[i] << std::endl;
+	}
 	//std::ofstream file("pose.csv");
 
 	while(i < 1000000) {
@@ -43,6 +67,21 @@ int main() {
 		
 	}
 	return 0;
+}
+
+float to_pwm(double thrust){
+	thrust = thrust*2.35;
+	float pwm;
+	if(abs(thrust)<0.01){
+		return 1500.0f;
+	}
+	else if(thrust<0){
+		pwm = (4.58585333)*(std::pow(thrust, 3)) + (35.21660561)*(std::pow(thrust, 2)) + (169.73509491)*(thrust) + 1464.33710736;
+	}
+	else if(thrust>0){
+		pwm = (2.22716503)*(std::pow(thrust, 3)) - (22.22716503)*(std::pow(thrust, 2)) + (135.44774899)*(thrust) + 1535.90291842;
+	}
+	return pwm;
 }
 
 void csv(std::ofstream& file, vec3 pos, vec3 vel, int step) {
@@ -71,7 +110,11 @@ void f(State* s, float* pwm) {
     force += Hydrodynamics::calculateCorriolisA(vb, wb, false);
     force += Hydrodynamics::calculateCorriolisRB(vb, wb, false);
     force += q.conjugate() * vec3(0, 0, VEHICLE_MASS * 9.81);
-    force += q.conjugate() * vec3(0, 0, -WATER_DENSITY * VOLUME_DISPLACED_WATER * 9.81);
+	if(s->position.z()>=0.0){
+    	force += q.conjugate() * vec3(0, 0, -WATER_DENSITY * VOLUME_DISPLACED_WATER * 9.81);
+	}else{
+		force += q.conjugate() * vec3(0, 0, -AIR_DENSITY * VOLUME_DISPLACED_WATER * 9.81);
+	}
 
     vec3 torque = pwmtoforce.calculateNetTorque();
     torque += Hydrodynamics::calculateLinearDrag(wb);
@@ -94,60 +137,3 @@ void f(State* s, float* pwm) {
     s->angular_velocity = q * wdot;
     s->orientation      = qdot;
 }
-
-/*void f(State* s, float* pwm) {
-	// Calculate forces and torques. Input v and w in body frame. Use glm overload for (q^-1)vq to convert from world frame to body frame
-
-	PWMtoForce pwmtoforce;
-	pwmtoforce.populateThrusterForces(pwm);
-
-	vec3 force = pwmtoforce.calculateNetForce();
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-	// glm::vec3 test = s->velocity * s->orientation;
-	// std::cout<<s->velocity.x<<","<<s->velocity.y<<","<<s->velocity.z<<" | "<<s->orientation.w<<","<<s->orientation.x<<","<<s->orientation.y<<","<<s->orientation.z<<" | "<<test.x<<","<<test.y<<","<<test.z<<std::endl;
-	force += Hydrodynamics::calculateLinearDrag(s->velocity * s->orientation);
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-	force += Hydrodynamics::calculateQuadraticDrag(s->velocity * s->orientation);
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-	force += Hydrodynamics::calculateCorriolisA(s->velocity * s->orientation, s->angular_velocity * s->orientation, false);
-	/// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-	force += Hydrodynamics::calculateCorriolisRB(s->velocity * s->orientation, s->angular_velocity * s->orientation, false);
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-	//force += glm::vec3(0, 0, VEHICLE_MASS * 9.81) * s->orientation;        // gravity in body frame. Using glm overload for (q^-1)vq
-	force += s->orientation.conjugate() * vec3(0, 0, VEHICLE_MASS * 9.81);
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-	//force += glm::vec3(0, 0, -WATER_DENSITY * VOLUME_DISPLACED_WATER * 9.81) * s->orientation;        // bouyancy in body frame. Using glm overload for (q^-1)vq
-	force += s->orientation.conjugate() * vec3(0, 0, -WATER_DENSITY * VOLUME_DISPLACED_WATER * 9.81);
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<std::endl;
-
-	vec3 torque = pwmtoforce.calculateNetTorque();
-	// std::cout<<torque.x<<","<<torque.y<<","<<torque.z<<std::endl;
-	torque += Hydrodynamics::calculateLinearDrag(s->angular_velocity * s->orientation);
-	torque += Hydrodynamics::calculateQuadraticDrag(s->angular_velocity * s->orientation);
-	torque += Hydrodynamics::calculateCorriolisA(s->velocity * s->orientation, s->angular_velocity * s->orientation, true);
-	torque += Hydrodynamics::calculateCorriolisRB(s->velocity * s->orientation, s->angular_velocity * s->orientation, true);
-	// std::cout<<force.x<<","<<force.y<<","<<force.z<<" | "<<torque.x<<","<<torque.y<<","<<torque.z<<std::endl;
-
-	s->position = s->velocity;
-	vec3 totalMass_linear = vec3(VEHICLE_MASS + xDotU, VEHICLE_MASS + yDotV, VEHICLE_MASS + zDotW);
-	//s->velocity = s->orientation * (force / totalMass_linear);        // convert accel_body to accel_world. Using glm overload for qv(q^-1)
-	s->velocity = s->orientation * (force.cwiseQuotient(totalMass_linear));
-
-	//glm::quat orientationDot = 0.5f * (glm::quat(0, s->angular_velocity.x, s->angular_velocity.y, s->angular_velocity.z) * s->orientation);        // qDot = 1/2 * w_world * q
-	quat omega(
-		0.0,
-		s->angular_velocity.x(),
-		s->angular_velocity.y(),
-		s->angular_velocity.z()
-	);
-	quat orientationDot = 0.5 * (omega * s->orientation);
-	vec3 totalInertia = vec3(VEHICLE_Ixx + kDotP, VEHICLE_Iyy + mDotQ, VEHICLE_Izz + nDotR);
-	//glm::vec3 H = totalInertia * (s->angular_velocity * s->orientation);        // calculate H_body. Using glm overload for (q^-1)vq
-	vec3 H = totalInertia.cwiseProduct(s->orientation.conjugate() * s->angular_velocity);
-	//glm::vec3 angular_velocityDot = (torque - glm::cross(s->angular_velocity * s->orientation, H)) / totalInertia;        // calculate wDot in body frame
-	vec3 angular_velocityDot = (torque - (s->angular_velocity * s->orientation) .cross(H)).cwiseQuotient(totalInertia);
-	s->angular_velocity = s->orientation * angular_velocityDot;        // convert back to world frame and store
-
-	s->orientation = orientationDot;
-	// std::cout<<s->orientation.w<<","<<s->orientation.x<<","<<s->orientation.y<<","<<s->orientation.z<<std::endl;
-}*/

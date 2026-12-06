@@ -28,8 +28,8 @@ double PWMtoForce::pwmToForce(float pwm) {
 vec3 PWMtoForce::calculateNetForce() {             // in NED Frame
     double x = 0.0, y = 0.0, z = 0.0;
     for (int i = 0; i < 4; i++) {                       // Horizontal plane thrusters
-        x += HOR_THRUSTERS_QUADRANT[i][0] * thrusterForces[i] * INV_SQRT2;
-        y += HOR_THRUSTERS_QUADRANT[i][1] * thrusterForces[i] * INV_SQRT2;
+        x += THRUSTERS_DIRECTION[i][0] * thrusterForces[i] * INV_SQRT2;
+        y += THRUSTERS_DIRECTION[i][1] * thrusterForces[i] * INV_SQRT2;
     }
     for (int i = 4; i < 8; i++) {                       // Vertical thrusters
         z -= thrusterForces[i];
@@ -40,11 +40,11 @@ vec3 PWMtoForce::calculateNetForce() {             // in NED Frame
 vec3 PWMtoForce::calculateNetTorque() {            // in NED Frame
     double x = 0.0, y = 0.0, z = 0.0;
     for (int i = 0; i < 4; i++) {                       // Horizontal plane thrusters
-        z += (HOR_THRUSTERS_QUADRANT[i][0] * HOR_THRUSTERS_QUADRANT[i][1]) * thrusterForces[i] * HOR_THRUSTERS_DIST_FROM_Z_AXIS;
+        z += (THRUSTERS_DIRECTION[i][0] * THRUSTERS_DIRECTION[i][1]) * thrusterForces[i] * THRUSTERS_POS[0][0]*SQRT2;
     }
     for (int i = 4; i < 8; i++) {                       // Vertical thrusters
-        x -= thrusterForces[i] * VER_THRUSTERS_POS[i-4][1];
-        y += thrusterForces[i] * VER_THRUSTERS_POS[i-4][0];
+        x += thrusterForces[i] * THRUSTERS_POS[i][1];
+        y -= thrusterForces[i] * THRUSTERS_POS[i][0];
     }
 
     return vec3(x, y, z);
