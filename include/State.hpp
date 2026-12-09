@@ -18,4 +18,17 @@ struct State {
     State& operator+=(const State& s2);
     State& operator*=(double h);
 };
+
+struct Euler_State {
+    vec3 position;
+    vec3 velocity;
+    vec3 euler_angles;
+    vec3 angular_velocity;
+};
+
+State eulerToState(const Euler_State& es);
+Euler_State stateToEuler(const State& s);
+vec12 eulerToVector(const Euler_State& es);
+State vectorToState(const vec12& v);
+
 #endif

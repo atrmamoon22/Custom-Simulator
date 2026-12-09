@@ -9,12 +9,15 @@ namespace Math {
     using vec3 = Eigen::Vector3d;
     using vec6 = Eigen::Matrix<double, 6, 1>;
     using vec8 = Eigen::Matrix<double, 8, 1>;
+    using vec12 = Eigen::Matrix<double, 12, 1>;
 
 
     using mat3 = Eigen::Matrix3d;
     using mat6 = Eigen::Matrix<double, 6, 6>;
     using mat68 = Eigen::Matrix<double, 6, 8>;
     using mat86 = Eigen::Matrix<double, 8, 6>;
+    using mat12 = Eigen::Matrix<double, 12, 12>;
+    using mat126 = Eigen::Matrix<double, 12, 6>;
 
     using quat = Eigen::Quaterniond;
     using quatf = Eigen::Quaternionf;

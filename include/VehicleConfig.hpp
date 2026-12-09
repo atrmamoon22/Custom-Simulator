@@ -1,5 +1,5 @@
-#ifndef VEHICLE_INFO_HPP
-#define VEHICLE_INFO_HPP
+#ifndef VEHICLE_CONFIG_HPP
+#define VEHICLE_CONFIG_HPP
 
 #include <Eigen/Dense>
 #include <Eigen/SVD>
@@ -7,7 +7,7 @@
 
 using namespace Math;
 
-namespace VehicleInfo {
+namespace VehicleConfig {
 
     // Thrusters
 

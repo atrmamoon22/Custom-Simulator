@@ -1,6 +1,6 @@
-#include "Hydrodynamics.hpp"
+#include "dynamics/Hydrodynamics.hpp"
 
-using namespace VehicleInfo;
+using namespace VehicleConfig;
 
 vec3 Hydrodynamics::calculateQuadraticDrag(vec3 vel) {
     // std::cout<<vel.x<<","<<vel.y<<","<<vel.z<<std::endl;

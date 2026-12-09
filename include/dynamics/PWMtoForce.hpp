@@ -6,7 +6,7 @@
 #include "Maths.hpp"
 #include <cmath>
 #include <iostream>
-#include "VehicleInfo.hpp"
+#include "VehicleConfig.hpp"
 
 using namespace Math;
 

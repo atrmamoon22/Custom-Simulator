@@ -1,6 +1,6 @@
-#include "PWMtoForce.hpp"
+#include "dynamics/PWMtoForce.hpp"
 
-using namespace VehicleInfo;
+using namespace VehicleConfig;
 
 void PWMtoForce::populateThrusterForces(float pwm[]) {
     for (int i = 0; i < 8; i++) {                       // from T1 to T8
